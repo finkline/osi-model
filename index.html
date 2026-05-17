@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OSI Model">
+<title>OSI Model</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+
+  #deck {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: max(48px, env(safe-area-inset-top)) 32px max(48px, env(safe-area-inset-bottom));
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; }
+
+  /* ── Intro slide ── */
+  #s0 { background: linear-gradient(160deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
+  .hero-title {
+    font-size: clamp(36px, 10vw, 48px);
+    font-weight: 800;
+    color: #fff;
+    text-align: center;
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  .hero-sub {
+    font-size: 16px;
+    color: rgba(255,255,255,.5);
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .osi-stack { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 320px; }
+  .osi-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 14px; border-radius: 12px;
+  }
+  .osi-n { font-size: 14px; font-weight: 700; width: 20px; text-align: center; }
+  .osi-icon { font-size: 16px; }
+  .osi-lbl { font-size: 15px; font-weight: 600; }
+
+  /* ── Layer slides ── */
+  .layer-num-wrap {
+    display: flex; align-items: center; justify-content: center;
+    width: clamp(80px, 22vw, 100px);
+    height: clamp(80px, 22vw, 100px);
+    border-radius: 50%;
+    margin-bottom: 10px;
+    border-width: 3px; border-style: solid;
+    position: relative;
+  }
+  .layer-num {
+    font-size: clamp(44px, 12vw, 58px);
+    font-weight: 900; line-height: 1;
+  }
+  .layer-icon {
+    font-size: 22px;
+    position: absolute; bottom: -10px; right: -10px;
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid #000;
+  }
+  .layer-name {
+    font-size: clamp(28px, 8vw, 38px);
+    font-weight: 800; letter-spacing: .02em;
+    text-align: center; margin-bottom: 16px; margin-top: 10px;
+  }
+  .divider { width: 48px; height: 3px; border-radius: 2px; opacity: .5; margin-bottom: 16px; }
+  .tech-desc {
+    font-size: clamp(14px, 3.8vw, 16px);
+    font-weight: 500; text-align: center;
+    line-height: 1.55; margin-bottom: 22px;
+    opacity: .85; max-width: 300px;
+  }
+  .human-bubble {
+    border-radius: 18px; padding: 16px 20px;
+    max-width: 320px; text-align: center;
+  }
+  .human-label {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    opacity: .5; margin-bottom: 7px;
+  }
+  .human-text {
+    font-size: clamp(15px, 4vw, 18px);
+    font-weight: 600; line-height: 1.45;
+  }
+
+  /* ── Dots ── */
+  .dots {
+    position: fixed;
+    bottom: max(28px, calc(env(safe-area-inset-bottom) + 14px));
+    left: 50%; transform: translateX(-50%);
+    display: flex; gap: 7px; z-index: 10;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(255,255,255,.25);
+    transition: background .25s;
+  }
+  .dot.on { background: rgba(255,255,255,.85); }
+
+  .tap-hint {
+    position: fixed;
+    bottom: max(52px, calc(env(safe-area-inset-bottom) + 38px));
+    left: 50%; transform: translateX(-50%);
+    font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    opacity: .35; white-space: nowrap; color: #fff;
+    transition: opacity .3s; z-index: 10;
+  }
+
+  /* ── Per-layer color themes ── */
+  #s1 { background: #1a1209; }
+  #s1 .layer-num-wrap { border-color: #FFD580; background: rgba(255,213,128,.15); }
+  #s1 .layer-num { color: #FFD580; }
+  #s1 .layer-icon { background: #2a1e06; }
+  #s1 .layer-name, #s1 .human-text { color: #FFD580; }
+  #s1 .divider { background: #FFD580; }
+  #s1 .tech-desc { color: rgba(255,213,128,.85); }
+  #s1 .human-bubble { background: rgba(255,213,128,.12); border: 1px solid rgba(255,213,128,.25); }
+  #s1 .human-label { color: #FFD580; }
+
+  #s2 { background: #0a1a16; }
+  #s2 .layer-num-wrap { border-color: #5DCAA5; background: rgba(93,202,165,.15); }
+  #s2 .layer-num { color: #5DCAA5; }
+  #s2 .layer-icon { background: #071a12; }
+  #s2 .layer-name, #s2 .human-text { color: #5DCAA5; }
+  #s2 .divider { background: #5DCAA5; }
+  #s2 .tech-desc { color: rgba(93,202,165,.85); }
+  #s2 .human-bubble { background: rgba(93,202,165,.12); border: 1px solid rgba(93,202,165,.25); }
+  #s2 .human-label { color: #5DCAA5; }
+
+  #s3 { background: #1a0a0a; }
+  #s3 .layer-num-wrap { border-color: #F09595; background: rgba(240,149,149,.15); }
+  #s3 .layer-num { color: #F09595; }
+  #s3 .layer-icon { background: #200808; }
+  #s3 .layer-name, #s3 .human-text { color: #F09595; }
+  #s3 .divider { background: #F09595; }
+  #s3 .tech-desc { color: rgba(240,149,149,.85); }
+  #s3 .human-bubble { background: rgba(240,149,149,.12); border: 1px solid rgba(240,149,149,.25); }
+  #s3 .human-label { color: #F09595; }
+
+  #s4 { background: #0e0a1a; }
+  #s4 .layer-num-wrap { border-color: #AFA9EC; background: rgba(175,169,236,.15); }
+  #s4 .layer-num { color: #AFA9EC; }
+  #s4 .layer-icon { background: #0e0a20; }
+  #s4 .layer-name, #s4 .human-text { color: #AFA9EC; }
+  #s4 .divider { background: #AFA9EC; }
+  #s4 .tech-desc { color: rgba(175,169,236,.85); }
+  #s4 .human-bubble { background: rgba(175,169,236,.12); border: 1px solid rgba(175,169,236,.25); }
+  #s4 .human-label { color: #AFA9EC; }
+
+  #s5 { background: #0a150e; }
+  #s5 .layer-num-wrap { border-color: #97C459; background: rgba(151,196,89,.15); }
+  #s5 .layer-num { color: #97C459; }
+  #s5 .layer-icon { background: #081208; }
+  #s5 .layer-name, #s5 .human-text { color: #97C459; }
+  #s5 .divider { background: #97C459; }
+  #s5 .tech-desc { color: rgba(151,196,89,.85); }
+  #s5 .human-bubble { background: rgba(151,196,89,.12); border: 1px solid rgba(151,196,89,.25); }
+  #s5 .human-label { color: #97C459; }
+
+  #s6 { background: #0e0e0e; }
+  #s6 .layer-num-wrap { border-color: #B4B2A9; background: rgba(180,178,169,.15); }
+  #s6 .layer-num { color: #B4B2A9; }
+  #s6 .layer-icon { background: #141414; }
+  #s6 .layer-name, #s6 .human-text { color: #B4B2A9; }
+  #s6 .divider { background: #B4B2A9; }
+  #s6 .tech-desc { color: rgba(180,178,169,.85); }
+  #s6 .human-bubble { background: rgba(180,178,169,.12); border: 1px solid rgba(180,178,169,.25); }
+  #s6 .human-label { color: #B4B2A9; }
+
+  #s7 { background: #00101a; }
+  #s7 .layer-num-wrap { border-color: #85B7EB; background: rgba(133,183,235,.15); }
+  #s7 .layer-num { color: #85B7EB; }
+  #s7 .layer-icon { background: #001520; }
+  #s7 .layer-name, #s7 .human-text { color: #85B7EB; }
+  #s7 .divider { background: #85B7EB; }
+  #s7 .tech-desc { color: rgba(133,183,235,.85); }
+  #s7 .human-bubble { background: rgba(133,183,235,.12); border: 1px solid rgba(133,183,235,.25); }
+  #s7 .human-label { color: #85B7EB; }
+</style>
+</head>
+<body>
+<div id="deck">
+
+  <!-- Slide 0: Intro -->
+  <div class="slide active" id="s0">
+    <div class="hero-title">The 7 Layers<br>of the OSI Model</div>
+    <div class="hero-sub">Tap anywhere to explore each layer</div>
+    <div class="osi-stack">
+      <div class="osi-row" style="background:rgba(133,183,235,.2)">
+        <span class="osi-n" style="color:#85B7EB">7</span>
+        <span class="osi-icon">🖥️</span>
+        <span class="osi-lbl" style="color:#85B7EB">Application</span>
+      </div>
+      <div class="osi-row" style="background:rgba(180,178,169,.15)">
+        <span class="osi-n" style="color:#B4B2A9">6</span>
+        <span class="osi-icon">🔐</span>
+        <span class="osi-lbl" style="color:#B4B2A9">Presentation</span>
+      </div>
+      <div class="osi-row" style="background:rgba(151,196,89,.15)">
+        <span class="osi-n" style="color:#97C459">5</span>
+        <span class="osi-icon">🤝</span>
+        <span class="osi-lbl" style="color:#97C459">Session</span>
+      </div>
+      <div class="osi-row" style="background:rgba(175,169,236,.15)">
+        <span class="osi-n" style="color:#AFA9EC">4</span>
+        <span class="osi-icon">🚚</span>
+        <span class="osi-lbl" style="color:#AFA9EC">Transport</span>
+      </div>
+      <div class="osi-row" style="background:rgba(240,149,149,.15)">
+        <span class="osi-n" style="color:#F09595">3</span>
+        <span class="osi-icon">🗺️</span>
+        <span class="osi-lbl" style="color:#F09595">Network</span>
+      </div>
+      <div class="osi-row" style="background:rgba(93,202,165,.15)">
+        <span class="osi-n" style="color:#5DCAA5">2</span>
+        <span class="osi-icon">🏘️</span>
+        <span class="osi-lbl" style="color:#5DCAA5">Data Link</span>
+      </div>
+      <div class="osi-row" style="background:rgba(255,213,128,.15)">
+        <span class="osi-n" style="color:#FFD580">1</span>
+        <span class="osi-icon">⚡</span>
+        <span class="osi-lbl" style="color:#FFD580">Physical</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 1: Physical -->
+  <div class="slide" id="s1">
+    <div class="layer-num-wrap">
+      <span class="layer-num">1</span>
+      <div class="layer-icon">⚡</div>
+    </div>
+    <div class="layer-name">Physical</div>
+    <div class="divider"></div>
+    <div class="tech-desc">Converts data into bits and carries them across physical network equipment — cables, switches, and radio waves.</div>
+    <div class="human-bubble">
+      <div class="human-label">In plain english</div>
+      <div class="human-text">The actual wires, cables, and radio signals that move raw 0s and 1s from one place to another.</div>
+    </div>
+  </div>
+
+  <!-- Slide 2: Data Link -->
+  <div class="slide" id="s2">
+    <div class="layer-num-wrap">
+      <span class="layer-num">2</span>
+      <div class="layer-icon">🏘️</div>
+    </div>
+    <div class="layer-name">Data Link</div>
+    <div class="divider"></div>
+    <div class="tech-desc">Handles node-to-node data transfer between devices on the same network, using MAC addresses.</div>
+    <div class="human-bubble">
+      <div class="human-label">In plain english</div>
+      <div class="human-text">Like a local mail carrier — it delivers data to the right device inside your home or office network.</div>
+    </div>
+  </div>
+
+  <!-- Slide 3: Network -->
+  <div class="slide" id="s3">
+    <div class="layer-num-wrap">
+      <span class="layer-num">3</span>
+      <div class="layer-icon">🗺️</div>
+    </div>
+    <div class="layer-name">Network</div>
+    <div class="divider"></div>
+    <div class="tech-desc">Routes data between different networks, determining the most efficient path using IP addresses.</div>
+    <div class="human-bubble">
+      <div class="human-label">In plain english</div>
+      <div class="human-text">Like GPS for your data — it figures out the best route to send information across the internet.</div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Transport -->
+  <div class="slide" id="s4">
+    <div class="layer-num-wrap">
+      <span class="layer-num">4</span>
+      <div class="layer-icon">🚚</div>
+    </div>
+    <div class="layer-name">Transport</div>
+    <div class="divider"></div>
+    <div class="tech-desc">Handles data transmission between devices using TCP (reliable) and UDP (fast) protocols.</div>
+    <div class="human-bubble">
+      <div class="human-label">In plain english</div>
+      <div class="human-text">Like a shipping company — it breaks data into packages, sends them, and makes sure they all arrive.</div>
+    </div>
+  </div>
+
+  <!-- Slide 5: Session -->
+  <div class="slide" id="s5">
+    <div class="layer-num-wrap">
+      <span class="layer-num">5</span>
+      <div class="layer-icon">🤝</div>
+    </div>
+    <div class="layer-name">Session</div>
+    <div class="divider"></div>
+    <div class="tech-desc">Manages the opening, maintenance, and closing of sessions (conversations) between two devices.</div>
+    <div class="human-bubble">
+      <div class="human-label">In plain english</div>
+      <div class="human-text">Like a phone call manager — it starts the connection, keeps it alive, and hangs up when you're done.</div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Presentation -->
+  <div class="slide" id="s6">
+    <div class="layer-num-wrap">
+      <span class="layer-num">6</span>
+      <div class="layer-icon">🔐</div>
+    </div>
+    <div class="layer-name">Presentation</div>
+    <div class="divider"></div>
+    <div class="tech-desc">Configures data into an acceptable format via translation, encryption, and compression.</div>
+    <div class="human-bubble">
+      <div class="human-label">In plain english</div>
+      <div class="human-text">Like a translator — it converts data so both sides can understand it, and scrambles it to keep it private.</div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Application -->
+  <div class="slide" id="s7">
+    <div class="layer-num-wrap">
+      <span class="layer-num">7</span>
+      <div class="layer-icon">🖥️</div>
+    </div>
+    <div class="layer-name">Application</div>
+    <div class="divider"></div>
+    <div class="tech-desc">Accesses protocols used by applications to communicate data to end users — HTTP, FTP, SMTP, DNS.</div>
+    <div class="human-bubble">
+      <div class="human-label">In plain english</div>
+      <div class="human-text">The part you actually see and use — your browser, email app, or anything that shows you information.</div>
+    </div>
+  </div>
+
+  <div class="tap-hint">tap anywhere to advance</div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<script>
+  const total = 8;
+  let cur = 0;
+  const slides = document.querySelectorAll('.slide');
+  const dotsEl = document.getElementById('dots');
+
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' on' : '');
+    dotsEl.appendChild(d);
+  }
+  const allDots = dotsEl.querySelectorAll('.dot');
+  const hint = document.querySelector('.tap-hint');
+
+  function go(n) {
+    slides[cur].classList.remove('active');
+    allDots[cur].classList.remove('on');
+    cur = (n + total) % total;
+    slides[cur].classList.add('active');
+    allDots[cur].classList.add('on');
+    hint.style.opacity = cur === 0 ? '.35' : '0';
+  }
+
+  document.getElementById('deck').addEventListener('click', () => go(cur + 1));
+
+  // Swipe support
+  let startX = 0;
+  document.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 40) go(dx < 0 ? cur + 1 : cur - 1);
+  }, { passive: true });
+</script>
+</body>
+</html>
